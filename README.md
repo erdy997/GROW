@@ -76,7 +76,7 @@ Demo mode exists only for trying the workflow. It is not a place to enter real i
 ### Quick setup (one SQL file)
 
 1. Supabase Dashboard → **SQL Editor** → New query.
-2. Paste the whole of [`supabase/setup_all.sql`](supabase/setup_all.sql) and click **Run** (once, on a new project). It creates all tables, security rules, open sign-up and fictional demo data.
+2. Paste the whole of [`supabase/setup_all.sql`](supabase/setup_all.sql) and click **Run**. It creates all tables, security rules, open sign-up and fictional demo data. It is safe to run again: it first removes earlier GROW RECORD tables (deleting their records; sign-in accounts are kept). Regenerate it with `scripts/build_setup_sql.sh` after changing migrations.
 3. Authentication → **URL Configuration**: set *Site URL* to your site, e.g. `https://erdy997.github.io/GROW/`, and add it to *Redirect URLs*.
 4. Optional: Authentication → Providers → Email → turn off **Confirm email** if you want new accounts usable immediately without clicking an email link.
 5. Open the site → **Create account** → sign in.
