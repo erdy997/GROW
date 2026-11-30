@@ -8,6 +8,8 @@ One place to record and monitor children's clinical intervention, IEPs, educatio
 
 ![Dashboard](docs/screenshots/01-dashboard.png)
 
+> **Current access mode: OPEN SIGN-UP.** By the owner's choice (2026-11-30), anyone with the link can create an account on the sign-in page and immediately gets full (Super Admin) access. A login is still required; anonymous visitors see nothing. See [Open access mode](#open-access-mode) for how to switch back to role-based access before real patient data is entered.
+
 ---
 
 ## Contents
@@ -71,10 +73,21 @@ Demo mode exists only for trying the workflow. It is not a place to enter real i
 
 ## Supabase setup
 
+### Quick setup (one SQL file)
+
+1. Supabase Dashboard → **SQL Editor** → New query.
+2. Paste the whole of [`supabase/setup_all.sql`](supabase/setup_all.sql) and click **Run** (once, on a new project). It creates all tables, security rules, open sign-up and fictional demo data.
+3. Authentication → **URL Configuration**: set *Site URL* to your site, e.g. `https://erdy997.github.io/GROW/`, and add it to *Redirect URLs*.
+4. Optional: Authentication → Providers → Email → turn off **Confirm email** if you want new accounts usable immediately without clicking an email link.
+5. Open the site → **Create account** → sign in.
+
+### Step-by-step setup (role-based)
+
 1. Create a project at https://supabase.com (choose a region close to your users, e.g. Singapore).
 2. **Run the migrations** – Dashboard → SQL Editor, run in order:
    1. `supabase/migrations/20261130000001_schema.sql`
    2. `supabase/migrations/20261130000002_rls.sql`
+   3. `supabase/migrations/20261130000003_open_access.sql` (**skip this one** if you want role-based access instead of open sign-up)
 
    (or with the Supabase CLI: `supabase link --project-ref <ref>` then `supabase db push`)
 3. **Optional demo data** – run `supabase/seed.sql` (fictional organisations, branches, programmes, templates, children and records). For a real deployment, run only the parts you need (organisations, branches, programmes, templates) and edit names/addresses.
@@ -119,6 +132,16 @@ The workflow `.github/workflows/deploy-pages.yml` builds and deploys on every pu
 The app uses hash routing (`/#/children/...`) and relative asset paths, so it works on any static host (GitHub Pages, Netlify, Vercel, Cloudflare Pages) without server rewrites. GitHub only holds code; all records stay in Supabase.
 
 ---
+
+## Open access mode
+
+Migration `20261130000003_open_access.sql` makes every new (and existing) account a Super Admin, so anyone who signs up sees and edits all records. To switch to role-based access:
+
+1. In the SQL editor, restore the original sign-up function (copy `handle_new_user()` from `20261130000001_schema.sql` and run it). New accounts then wait for an admin to assign them.
+2. Turn off public sign-ups (Authentication → Providers → Email → *Allow new users to sign up*), and invite staff instead.
+3. In the app, Administration → Users & roles: give each person the right role, organisation and branch.
+
+All the role rules below stay in the database and take effect again as soon as people have non-Super-Admin roles.
 
 ## Roles and access rules
 

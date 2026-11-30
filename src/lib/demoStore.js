@@ -117,6 +117,7 @@ export const demoStore = {
     async getSession() { return sessionStorage.getItem('grow-demo-session') ? { user: { id: DEMO_USER_ID } } : null },
     onChange() { return { unsubscribe() {} } },
     async signIn() { sessionStorage.setItem('grow-demo-session', '1'); return { user: { id: DEMO_USER_ID } } },
+    async signUp() { sessionStorage.setItem('grow-demo-session', '1'); return { session: { user: { id: DEMO_USER_ID } } } },
     async signOut() { sessionStorage.removeItem('grow-demo-session') },
     async resetPassword() { throw new Error('Not available in demo mode') },
   },

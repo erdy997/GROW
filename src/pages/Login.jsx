@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { api, DEMO_MODE } from '../lib/api'
 import { ErrorBox, Field, Input } from '../components/ui'
+import { cls } from '../lib/utils'
 
 export default function Login() {
+  const [mode, setMode] = useState('signin') // signin | signup
+  const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -11,16 +14,25 @@ export default function Login() {
 
   const submit = async (e) => {
     e.preventDefault()
-    setBusy(true); setError(null)
+    setBusy(true); setError(null); setInfo(null)
     try {
-      await api.auth.signIn(email.trim(), password)
-      if (DEMO_MODE) window.location.reload()
+      if (DEMO_MODE) { await api.auth.signIn(); window.location.reload(); return }
+      if (mode === 'signup') {
+        const res = await api.auth.signUp(email.trim(), password, name.trim())
+        if (!res.session) setInfo('Account created. Check your email and click the confirmation link, then sign in.')
+      } else {
+        await api.auth.signIn(email.trim(), password)
+      }
     } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
   const reset = async () => {
     if (!email) { setError('Enter your email first'); return }
     try { await api.auth.resetPassword(email.trim()); setInfo('Password reset email sent if the account exists.') } catch (err) { setError(err.message) }
   }
+  const tab = (m, label) => (
+    <button type="button" onClick={() => { setMode(m); setError(null); setInfo(null) }}
+      className={cls('flex-1 border-b-2 py-2 text-sm', mode === m ? 'border-teal-500 font-medium text-navy-800' : 'border-transparent text-slate-500')}>{label}</button>
+  )
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-navy-800 to-navy-900 p-4">
@@ -35,20 +47,23 @@ export default function Login() {
           {DEMO_MODE ? (
             <div className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">
               <strong>Demo mode.</strong> Supabase is not configured, so the app runs with fictional data saved only in this browser.
-              You will sign in as a demo Super Admin.
             </div>
           ) : (
             <>
+              <div className="-mt-2 flex">{tab('signin', 'Sign in')}{tab('signup', 'Create account')}</div>
+              {mode === 'signup' && <Field label="Full name"><Input required value={name} onChange={(e) => setName(e.target.value)} /></Field>}
               <Field label="Email"><Input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-              <Field label="Password"><Input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+              <Field label="Password" hint={mode === 'signup' ? 'At least 8 characters' : undefined}>
+                <Input type="password" minLength={mode === 'signup' ? 8 : undefined} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required value={password} onChange={(e) => setPassword(e.target.value)} />
+              </Field>
             </>
           )}
           <ErrorBox error={error} />
-          {info && <div className="text-sm text-teal-700">{info}</div>}
-          <button className="btn-primary w-full" disabled={busy}>{busy ? 'Signing in…' : DEMO_MODE ? 'Enter demo' : 'Sign in'}</button>
-          {!DEMO_MODE && <button type="button" onClick={reset} className="w-full text-center text-xs text-navy-500 hover:underline">Forgot password?</button>}
+          {info && <div className="rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-800">{info}</div>}
+          <button className="btn-primary w-full" disabled={busy}>{busy ? 'Please wait…' : DEMO_MODE ? 'Enter demo' : mode === 'signup' ? 'Create account' : 'Sign in'}</button>
+          {!DEMO_MODE && mode === 'signin' && <button type="button" onClick={reset} className="w-full text-center text-xs text-navy-500 hover:underline">Forgot password?</button>}
         </form>
-        <p className="mt-4 text-center text-xs text-navy-300">Authorised staff only. Access is logged.</p>
+        <p className="mt-4 text-center text-xs text-navy-300">Sign-in required. Do not enter real patient data until access rules and privacy have been reviewed.</p>
       </div>
     </div>
   )

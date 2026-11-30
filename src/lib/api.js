@@ -53,6 +53,9 @@ const sb = {
     getSession: async () => (await supabase.auth.getSession()).data.session,
     onChange: (cb) => supabase.auth.onAuthStateChange((_e, s) => cb(s)).data.subscription,
     signIn: async (email, password) => check(await supabase.auth.signInWithPassword({ email, password })),
+    signUp: async (email, password, fullName) => check(await supabase.auth.signUp({
+      email, password, options: { data: { full_name: fullName }, emailRedirectTo: window.location.origin + window.location.pathname },
+    })),
     signOut: async () => supabase.auth.signOut(),
     resetPassword: async (email) => check(await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname })),
   },
