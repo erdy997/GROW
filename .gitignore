@@ -1,0 +1,27 @@
+# dependencies & builds
+node_modules
+dist
+dist-ssr
+*.local
+
+# environment / secrets – never commit
+.env
+.env.*
+!.env.example
+
+# exports that may contain patient data – never commit
+*.pdf
+backups/
+*.dump
+*.sql.gz
+
+# logs & editor
+logs
+*.log
+npm-debug.log*
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea
+supabase/.temp
+supabase/.branches
