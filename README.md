@@ -129,6 +129,8 @@ The workflow `.github/workflows/deploy-pages.yml` builds and deploys on every pu
 4. Push to `main` (or run the workflow manually). The site appears at `https://<user>.github.io/<repo>/`.
 5. Add that URL to Supabase Auth → URL Configuration (step 6 above).
 
+**Custom domain (e.g. `grow.sureable.org`):** at your DNS provider add a `CNAME` record `grow` → `erdy997.github.io`; then repository Settings → Pages → *Custom domain* → `grow.sureable.org` → Save, and tick *Enforce HTTPS* once the certificate is issued. No code change is needed (the build uses relative paths). Update Supabase Auth *Site URL* / *Redirect URLs* to the new address.
+
 The app uses hash routing (`/#/children/...`) and relative asset paths, so it works on any static host (GitHub Pages, Netlify, Vercel, Cloudflare Pages) without server rewrites. GitHub only holds code; all records stay in Supabase.
 
 ---
