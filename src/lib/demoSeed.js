@@ -28,6 +28,11 @@ export function buildSeed() {
     { id: P(3), organisation_id: ORG_LPT, name: 'Early Intervention Play', discipline: 'Early Intervention', active: true },
     { id: P(4), organisation_id: ORG_SUR, name: 'Special Education Class', discipline: 'Special Education', active: true },
     { id: P(5), organisation_id: ORG_SUR, name: 'Life Skills Programme', discipline: 'Special Education', active: true },
+    // Added 2026-12-01 for both organisations (mirrors supabase/add_programmes.sql)
+    ...[ORG_LPT, ORG_SUR].flatMap((org) => [
+      ['Behavior Therapy', 'Behavior Therapy'], ['Early Intervention Program', 'Early Intervention'],
+      ['School Readiness Program', 'Education'], ['School Support Program', 'Education'], ['Bloom', 'Bloom'],
+    ].map(([name, discipline], i) => ({ id: `prog-${org.slice(-1)}-${i}`, organisation_id: org, name, discipline, active: true }))),
   ]
   const profiles = [
     { id: DEMO_USER_ID, email: 'demo.superadmin@example.com', full_name: 'Demo Super Admin', role: 'super_admin', organisation_id: ORG_LPT, branch_id: null, job_title: 'System Administrator', active: true },
