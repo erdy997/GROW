@@ -10,32 +10,40 @@ const TEAL = [19, 128, 116]
 const GREY = [100, 116, 139]
 const M = 15 // margin mm
 
+// Contact details printed in the header of every report (HQ + Miri branch).
+export const REPORT_CONTACT = [
+  '1st Floor, Sublot 15-16, Phase 3, Sublot 6747, Block 25 Muara Tuang Land District, 94300 Kota Samarahan, Sarawak',
+  'Tel: 011-2399 7930 (HQ)  ·  017-997 9381 (Miri – SUREABLE Branch)',
+  'Email: letzplaytherapy@gmail.com (HQ)  ·  persatuansureable@gmail.com (Miri Branch)',
+  'Web: www.letzplaytherapy.com  ·  www.sureablecare.org',
+]
+const HEAD = 34 // header band height (mm)
+
 function start(app, child, title, period) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const org = app.maps.org[child.organisation_id] || {}
   const W = doc.internal.pageSize.getWidth()
   // Header band
-  doc.setFillColor(...NAVY); doc.rect(0, 0, W, 24, 'F')
+  doc.setFillColor(...NAVY); doc.rect(0, 0, W, HEAD, 'F')
   doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(14)
-  doc.text(org.name || 'Organisation', M, 11)
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(8)
-  doc.text([org.address, org.phone, org.email].filter(Boolean).join('  ·  '), M, 17)
-  doc.setFontSize(8); doc.text('GROW RECORD', W - M, 11, { align: 'right' })
-  doc.text(app.branchName(child.branch_id), W - M, 17, { align: 'right' })
+  doc.text(org.name || 'Organisation', M, 10)
+  doc.setFontSize(8); doc.text('GROW RECORD', W - M, 10, { align: 'right' })
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5)
+  REPORT_CONTACT.forEach((line, i) => doc.text(line, M, 16 + i * 4.2, { maxWidth: W - 2 * M }))
   // Title
   doc.setTextColor(...NAVY); doc.setFont('helvetica', 'bold'); doc.setFontSize(15)
-  doc.text(title, M, 34)
-  if (period) { doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...GREY); doc.text(`Reporting period: ${period}`, M, 40) }
+  doc.text(title, M, HEAD + 10)
+  if (period) { doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...GREY); doc.text(`Reporting period: ${period}`, M, HEAD + 16) }
   // Child details
   autoTable(doc, {
-    startY: period ? 44 : 39, theme: 'plain', margin: { left: M, right: M },
+    startY: period ? HEAD + 20 : HEAD + 15, theme: 'plain', margin: { left: M, right: M },
     styles: { fontSize: 9, cellPadding: 1.2, textColor: 40 },
     columnStyles: { 0: { fontStyle: 'bold', textColor: GREY, cellWidth: 32 }, 2: { fontStyle: 'bold', textColor: GREY, cellWidth: 32 } },
     body: [
       ['Child', child.full_name, 'Child ID', child.child_code],
       ['Date of birth', `${formatDate(child.date_of_birth)} (${age(child.date_of_birth)})`, 'Gender', child.gender === 'male' ? 'Male' : 'Female'],
       ['Parent/guardian', child.guardian_name + (child.guardian_relationship ? ` (${child.guardian_relationship})` : ''), 'Programme', app.programmeName(child.programme_id)],
-      ['Organisation', org.name || '—', 'Assigned staff', app.staffName(child.assigned_staff_id)],
+      ['Organisation', `${org.name || '—'} – ${app.branchName(child.branch_id)}`, 'Assigned staff', app.staffName(child.assigned_staff_id)],
     ],
   })
   doc.setDrawColor(...TEAL); doc.setLineWidth(0.6); doc.line(M, doc.lastAutoTable.finalY + 2, W - M, doc.lastAutoTable.finalY + 2)
@@ -104,7 +112,7 @@ function finish(doc, draft) {
     doc.setPage(i)
     if (draft) {
       doc.setTextColor(220, 150, 40); doc.setFont('helvetica', 'bold'); doc.setFontSize(9)
-      doc.text('DRAFT – NOT A FINALISED CLINICAL RECORD', W / 2, 29, { align: 'center' })
+      doc.text('DRAFT – NOT A FINALISED CLINICAL RECORD', W / 2, HEAD + 4, { align: 'center' })
     }
     doc.setDrawColor(226, 232, 240); doc.setLineWidth(0.2); doc.line(M, H - 13, W - M, H - 13)
     doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...GREY)
