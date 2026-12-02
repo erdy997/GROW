@@ -64,6 +64,7 @@ export default function Login() {
           {!DEMO_MODE && mode === 'signin' && <button type="button" onClick={reset} className="w-full text-center text-xs text-navy-500 hover:underline">Forgot password?</button>}
         </form>
         <p className="mt-4 text-center text-xs text-navy-300">Sign-in required. Do not enter real patient data until access rules and privacy have been reviewed.</p>
+        <p className="mt-1 text-center text-[10px] text-navy-400">Version {__BUILD__}</p>
       </div>
     </div>
   )

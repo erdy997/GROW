@@ -117,7 +117,7 @@ function finish(doc, draft) {
     doc.setDrawColor(226, 232, 240); doc.setLineWidth(0.2); doc.line(M, H - 13, W - M, H - 13)
     doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...GREY)
     doc.text('CONFIDENTIAL – for authorised use only', M, H - 8)
-    doc.text(`Generated ${stamp}`, W / 2, H - 8, { align: 'center' })
+    doc.text(`Generated ${stamp} · v${__BUILD__.split(' ')[0]}`, W / 2, H - 8, { align: 'center' })
     doc.text(`Page ${i} of ${n}`, W - M, H - 8, { align: 'right' })
   }
   return doc

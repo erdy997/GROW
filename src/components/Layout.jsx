@@ -94,6 +94,7 @@ export default function Layout() {
           <div>{ROLES[profile?.role]}</div>
           <div className="text-navy-300">{orgName(profile?.organisation_id)}</div>
           <button className="mt-2 text-teal-300 hover:underline" onClick={() => api.auth.signOut().then(() => window.location.reload())}>Sign out</button>
+          <div className="mt-2 text-[10px] text-navy-400">Version {__BUILD__}</div>
         </div>
       </aside>
       {menu && <div className="fixed inset-0 z-20 bg-black/30 md:hidden" onClick={() => setMenu(false)} />}
