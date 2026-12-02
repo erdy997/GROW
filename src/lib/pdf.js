@@ -3,6 +3,7 @@
 // Only data already loaded for this child (and therefore allowed by RLS) is used.
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import { REPORT_LOGO } from './reportLogo'
 import { METHODS, age, formatDate, formatValue, goalProgress, GOAL_STATUS } from './utils'
 
 const NAVY = [21, 39, 71]
@@ -25,11 +26,19 @@ function start(app, child, title, period) {
   const W = doc.internal.pageSize.getWidth()
   // Header band
   doc.setFillColor(...NAVY); doc.rect(0, 0, W, HEAD, 'F')
+  // Logo on a white badge (left)
+  const LW = 28, LH = LW * 260 / 310
+  doc.setFillColor(255, 255, 255); doc.roundedRect(M - 2, (HEAD - LH) / 2 - 1.5, LW + 4, LH + 3, 2, 2, 'F')
+  doc.addImage(REPORT_LOGO, 'JPEG', M, (HEAD - LH) / 2, LW, LH)
+  const X = M + LW + 6
   doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(14)
-  doc.text(org.name || 'Organisation', M, 10)
+  doc.text(org.name || 'Organisation', X, 10)
   doc.setFontSize(8); doc.text('GROW RECORD', W - M, 10, { align: 'right' })
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5)
-  REPORT_CONTACT.forEach((line, i) => doc.text(line, M, 16 + i * 4.2, { maxWidth: W - 2 * M }))
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7)
+  let y = 15.5
+  for (const line of REPORT_CONTACT) {
+    for (const part of doc.splitTextToSize(line, W - M - X)) { doc.text(part, X, y); y += 3.6 }
+  }
   // Title
   doc.setTextColor(...NAVY); doc.setFont('helvetica', 'bold'); doc.setFontSize(15)
   doc.text(title, M, HEAD + 10)
