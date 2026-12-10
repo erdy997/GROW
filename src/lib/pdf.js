@@ -5,6 +5,7 @@ import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { REPORT_LOGO } from './reportLogo'
 import { METHODS, age, formatDate, formatValue, goalProgress, GOAL_STATUS } from './utils'
+import { buildNarrative } from './narrative'
 
 const NAVY = [21, 39, 71]
 const TEAL = [19, 128, 116]
@@ -20,11 +21,9 @@ export const REPORT_CONTACT = [
 ]
 const HEAD = 34 // header band height (mm)
 
-function start(app, child, title, period) {
-  const doc = new jsPDF({ unit: 'mm', format: 'a4' })
-  const org = app.maps.org[child.organisation_id] || {}
+// Organisation header band (logo, name, contact details) shared by every report.
+function band(doc, org) {
   const W = doc.internal.pageSize.getWidth()
-  // Header band
   doc.setFillColor(...NAVY); doc.rect(0, 0, W, HEAD, 'F')
   // Logo on a white badge (left)
   const LW = 28, LH = LW * 260 / 310
@@ -39,6 +38,13 @@ function start(app, child, title, period) {
   for (const line of REPORT_CONTACT) {
     for (const part of doc.splitTextToSize(line, W - M - X)) { doc.text(part, X, y); y += 3.6 }
   }
+}
+
+function start(app, child, title, period) {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' })
+  const org = app.maps.org[child.organisation_id] || {}
+  band(doc, org)
+  const W = doc.internal.pageSize.getWidth()
   // Title
   doc.setTextColor(...NAVY); doc.setFont('helvetica', 'bold'); doc.setFontSize(15)
   doc.text(title, M, HEAD + 10)
@@ -191,27 +197,103 @@ export function iepReport(app, child, iep, goals) {
   return finish(doc, iep.status === 'draft')
 }
 
-export function progressReport(app, child, data, { from, to, recommendations }) {
-  const inP = (d) => (!from || d >= from) && (!to || d <= to)
-  const doc = start(app, child, 'Overall Progress Report', `${formatDate(from)} – ${formatDate(to)}`)
-  const notes = data.notes.filter((n) => n.status === 'final' && inP(n.session_date))
-  const asm = data.assessments.filter((a) => a.status === 'final' && inP(a.assessment_date))
-  heading(doc, 'Summary')
-  para(doc, null, `Finalised sessions in period: ${notes.length}   ·   Assessments: ${asm.length}   ·   Goals: ${data.goals.length} (${data.goals.filter((g) => g.status === 'achieved').length} achieved)`)
-  heading(doc, 'Goals & progress')
-  if (data.goals.length) table(doc, GOAL_HEAD, goalRows(data.goals), { columnStyles: { 0: { cellWidth: 60 } } }); else para(doc, null, 'No goals recorded.')
-  const ups = data.updates.filter((u) => inP(u.update_date))
-  if (ups.length) {
-    const gmap = Object.fromEntries(data.goals.map((g) => [g.id, g]))
-    heading(doc, 'Progress entries in period')
-    table(doc, ['Date', 'Goal', 'Value', 'Evidence'], ups.map((u) => [formatDate(u.update_date), gmap[u.goal_id]?.title || '', gmap[u.goal_id] ? formatValue(gmap[u.goal_id], u.value) : u.value, u.evidence || '']), { columnStyles: { 0: { cellWidth: 24 } } })
+// ---------------------------------------------------------------------------
+// Narrative progress report (3–5 A4 pages). Content comes from buildNarrative()
+// in narrative.js, which uses recorded data only; this function only lays it out.
+const BODY = 9.6 // body font size (pt)
+const LH_BODY = 4.75 // body line height (mm)
+
+function nParagraph(doc, text, { size = BODY, color = 40, style = 'normal', indent = 0, lh = LH_BODY } = {}) {
+  const W = doc.internal.pageSize.getWidth() - 2 * M - indent
+  doc.setFont('helvetica', style); doc.setFontSize(size); doc.setTextColor(color)
+  const lines = doc.splitTextToSize(text, W)
+  ensure(doc, Math.min(lines.length, 2) * lh)
+  lines.forEach((l, i) => {
+    ensure(doc, lh)
+    doc.setFont('helvetica', style); doc.setFontSize(size); doc.setTextColor(color)
+    const last = i === lines.length - 1
+    doc.text(l, M + indent, doc.y, last ? undefined : { align: 'justify', maxWidth: W })
+    doc.y += lh
+  })
+  doc.y += 2.6
+}
+
+function nSection(doc, n, title) {
+  ensure(doc, 24)
+  doc.y += 2
+  const W = doc.internal.pageSize.getWidth()
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(...NAVY)
+  doc.text(`${n}.  ${title.toUpperCase()}`, M, doc.y)
+  doc.setDrawColor(...TEAL); doc.setLineWidth(0.5); doc.line(M, doc.y + 1.8, W - M, doc.y + 1.8)
+  doc.y += 7.5
+}
+
+function nSub(doc, text) {
+  ensure(doc, 30) // keep a sub-heading with at least the start of what follows
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...TEAL)
+  doc.text(text, M, doc.y); doc.y += 5
+}
+
+export function progressReport(app, child, data, { from, to, recommendations } = {}) {
+  const r = buildNarrative(app, child, data, { from, to, recommendations })
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' })
+  const W = doc.internal.pageSize.getWidth()
+  band(doc, r.org)
+  // Title block
+  doc.setTextColor(...NAVY); doc.setFont('helvetica', 'bold'); doc.setFontSize(16)
+  doc.text(r.title, M, HEAD + 11)
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...GREY)
+  doc.text(`${r.subtitle}   ·   Reporting period: ${r.period}`, M, HEAD + 17)
+  doc.y = HEAD + 26
+
+  r.sections.forEach((sec, i) => {
+    nSection(doc, i + 1, sec.title)
+    if (sec.info) {
+      autoTable(doc, {
+        startY: doc.y - 2, theme: 'plain', margin: { left: M, right: M, top: 20, bottom: 20 },
+        styles: { fontSize: 9, cellPadding: 1.3, textColor: 40 },
+        columnStyles: { 0: { fontStyle: 'bold', textColor: GREY, cellWidth: 30 }, 1: { cellWidth: 60 }, 2: { fontStyle: 'bold', textColor: GREY, cellWidth: 30 } },
+        body: sec.info,
+      })
+      doc.y = doc.lastAutoTable.finalY + 4
+    }
+    for (const b of sec.blocks) {
+      if (b.p) nParagraph(doc, b.p)
+      else if (b.sub) nSub(doc, b.sub)
+      else if (b.note) nParagraph(doc, b.note, { size: 8.2, color: 100, style: 'italic', lh: 4 })
+      else if (b.table) {
+        const cs = Object.fromEntries(Object.entries(b.table.widths || {}).map(([k, w]) => [k, { cellWidth: w }]))
+        table(doc, b.table.head, b.table.body, { columnStyles: cs, styles: { fontSize: 8.5, cellPadding: 1.8, textColor: 40, lineColor: [226, 232, 240], lineWidth: 0.1 } })
+      }
+    }
+  })
+
+  // Professional declaration, signatures and confidentiality statement
+  ensure(doc, 75)
+  doc.y += 2
+  nSection(doc, r.sections.length + 1, 'Professional Declaration')
+  nParagraph(doc, `I confirm that this report has been prepared from records documented in GROW RECORD for the reporting period stated above, and that, to the best of my professional knowledge, it accurately reflects the assessment, ${r.v.intervention} and progress information available at the time of writing. Information that was not documented has not been inferred.`)
+  signatures(doc, app, r.preparedBy)
+  ensure(doc, 20)
+  doc.setFillColor(246, 248, 251); doc.setDrawColor(226, 232, 240)
+  const conf = `CONFIDENTIALITY: This report contains confidential personal information about ${child.full_name} and is intended only for the child's parents or guardians and the professionals directly involved in their care and education. It must not be copied, shared or disclosed to any other party without written consent. The findings reflect the child's presentation during the reporting period and should be read in conjunction with the full records held by ${r.org.name || 'the organisation'}.`
+  doc.setFontSize(7.8)
+  const cl = doc.splitTextToSize(conf, W - 2 * M - 6)
+  const ch = cl.length * 3.6 + 5
+  doc.rect(M, doc.y, W - 2 * M, ch, 'FD')
+  doc.setFont('helvetica', 'normal'); doc.setTextColor(...GREY)
+  cl.forEach((l, i) => doc.text(l, M + 3, doc.y + 4.5 + i * 3.6))
+  doc.y += ch + 2
+
+  finish(doc, false)
+  // Running header on continuation pages
+  const n = doc.getNumberOfPages()
+  for (let i = 2; i <= n; i++) {
+    doc.setPage(i)
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...GREY)
+    doc.text(`${r.org.name || ''} · ${r.title}`, M, 10)
+    doc.text(`${child.full_name} (${child.child_code})`, W - M, 10, { align: 'right' })
+    doc.setDrawColor(226, 232, 240); doc.setLineWidth(0.2); doc.line(M, 12, W - M, 12)
   }
-  if (asm.length) {
-    heading(doc, 'Assessments in period')
-    table(doc, ['Date', 'Domain', 'Score', 'Findings'], asm.map((a) => [formatDate(a.assessment_date), a.domain, a.score ?? '—', a.findings || '']), { columnStyles: { 0: { cellWidth: 24 }, 2: { cellWidth: 14 } } })
-  }
-  heading(doc, 'Recommendations')
-  para(doc, null, recommendations || asm[0]?.recommendations || notes[0]?.plan || '—')
-  signatures(doc, app, child.assigned_staff_id)
-  return finish(doc, false)
+  return doc
 }

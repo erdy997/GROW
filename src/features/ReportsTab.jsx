@@ -41,9 +41,9 @@ export default function ReportsTab({ child, data }) {
         </div>
       </Card>
       <div className="grid gap-4 md:grid-cols-2">
-        <Card title="Overall progress report">
-          <p className="mb-3 text-sm text-slate-500">Goals, progress entries and finalised assessments for the period, with recommendations and signature area.</p>
-          <Field label="Recommendations (optional)" hint="Leave blank to use the latest assessment recommendations" className="mb-3"><Textarea rows={2} value={recs} onChange={(e) => setRecs(e.target.value)} /></Field>
+        <Card title="Narrative progress report">
+          <p className="mb-3 text-sm text-slate-500">A 3–5 page narrative report written from finalised assessments, session records, goals and progress entries: background, functional profile, intervention and progress, analysis, goal outcomes, recommendations and summary. Wording follows the child&apos;s organisation (LPT clinical / SUREABLE developmental). Drafts are not used.</p>
+          <Field label="Additional recommendations (optional)" hint="Added to section 7 alongside the recorded assessment recommendations" className="mb-3"><Textarea rows={2} value={recs} onChange={(e) => setRecs(e.target.value)} /></Field>
           <Actions make={() => progressReport(app, child, data, { from, to, recommendations: recs })} file={`Progress_${code}_${from}_${to}.pdf`} />
         </Card>
         <Card title="SOAP records">
